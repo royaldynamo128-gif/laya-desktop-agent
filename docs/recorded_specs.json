@@ -1,0 +1,46 @@
+{
+  "_purpose": "Recorded laptop specs from the project brief, kept as UNVERIFIED CLAIMS. Run `laya inventory` on the real machine to produce the live baseline; where values conflict, the live value wins. Discrepancies already known from the brief are flagged in `discrepancies`.",
+  "recorded": {
+    "manufacturer": "Lenovo",
+    "family": "Lenovo LOQ",
+    "model": "LOQ 15ARP9",
+    "product_id": "83JC",
+    "cpu": "AMD Ryzen 5 7235HS",
+    "cpu_alternative_reported": "AMD Ryzen 7 7435HS",
+    "logical_processors": 8,
+    "ram": "24 GiB (approx 23.2 GiB usable)",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "gpu_memory_gb": 6,
+    "storage": "512 GB SSD",
+    "os": "Arch Linux",
+    "desktop": "KDE Plasma",
+    "plasma_version": "6.7.2",
+    "kf_version": "6.27.0",
+    "qt_version": "6.11.1",
+    "kernel": "7.1.3-arch1-1",
+    "display_server": "Wayland",
+    "terminal": "Konsole",
+    "file_manager": "Dolphin",
+    "browsers_used": ["Chrome", "Brave", "Opera", "Microsoft Edge"],
+    "window_manager": "KWin",
+    "window_management_customization": "Polonium",
+    "prior_components": ["AT-SPI2", "Playwright", "Tesseract OCR", "screenshot-based vision", "live vision engine"]
+  },
+  "discrepancies": [
+    {
+      "field": "cpu",
+      "values": ["AMD Ryzen 5 7235HS", "AMD Ryzen 7 7435HS"],
+      "resolution": "`laya inventory` on the laptop reports the live CPU; the live value replaces both recorded claims."
+    },
+    {
+      "field": "kernel",
+      "values": ["7.1.3-arch1-1 (reported)", "rolling - current version unknown"],
+      "resolution": "live `uname -a` wins"
+    }
+  ],
+  "known_constraints": [
+    "Preserve resources for existing applications and GPU workloads",
+    "Do not modify KWin configuration, Polonium, wallpaper, themes, keyboard layout",
+    "Wayland session - X11-only automation assumptions are invalid"
+  ]
+}

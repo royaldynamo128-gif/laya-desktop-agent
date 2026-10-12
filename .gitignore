@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Laya runtime state (never commit logs, transcripts, models, health)
+.state/
+*.log
+*.log.*
+transcripts/
+whisper-models/
+screenshots/
+
+# Secrets - never commit credentials
+.env
+*.key
+*.pem
+secrets.toml
+laya.local.toml
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

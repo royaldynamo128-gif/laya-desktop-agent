@@ -1,0 +1,122 @@
+# Laya AI - example configuration
+# Copy to ~/.config/laya/laya.toml and edit. Every key shown equals the
+# built-in default; delete what you do not need. Secrets NEVER go in this
+# file: the decision provider reads its key from the environment variable
+# named below (default LAYA_API_KEY).
+
+[general]
+log_level = "INFO"          # DEBUG | INFO | WARNING | ERROR
+log_json = false            # JSON-lines logs (for tooling)
+log_file = ""               # empty = ~/.local/state/laya/laya.log
+speak_responses = false     # spoken completion reports (silent by default)
+ack_beep = false            # brief spoken acknowledgement when recording starts
+
+[activation]
+# toggle: press hotkey -> record, press again or stop speaking -> transcribe.
+#   Works with ANY KDE shortcut (System Settings -> Shortcuts -> Custom
+#   Shortcuts -> command: `laya trigger toggle`). Recommended.
+# hold:   true push-to-talk press/release; requires the evdev backend
+#   (your user in the `input` group) because KDE shortcuts do not expose
+#   key-release events.
+mode = "toggle"
+backend = "auto"            # auto | cli | evdev | kwin-script
+shortcut_hint = "Meta+Alt+Space"   # what we suggest binding (change in KDE)
+debounce_ms = 140           # swallow duplicate key events in this window
+min_utterance_ms = 300      # shorter activations are discarded as noise
+max_utterance_s = 25.0
+stop_words = ["stop", "stop it"]
+cancel_words = ["cancel", "never mind", "forget it"]
+stop_dictation_words = ["stop dictation", "end dictation", "that's all", "thats all"]
+
+[audio]
+device = ""                 # empty = system default; else substring of device name
+sample_rate = 16000
+frame_ms = 20
+channels = 1
+reconnect_attempts = 3
+reconnect_backoff_ms = 600
+
+[vad]
+engine = "auto"             # auto | webrtc | energy
+energy_threshold = 550.0
+silence_ms = 650            # trailing silence that ends an utterance
+max_silence_s = 6.0
+min_speech_ms = 280
+
+[stt]
+backend = "faster-whisper"  # faster-whisper | mock (text-fallback dev mode)
+model = "small.en"          # tiny.en | base | small.en | distil-small.en | ...
+device = "auto"             # auto | cpu | cuda  (cpu int8 leaves the GPU free)
+compute_type = "auto"       # auto -> int8 on CPU, float16 on CUDA
+languages = ["en"]          # add "hi" for Hindi/Hinglish support
+initial_prompt = ""         # bias recognition: "Chrome, Kate, Dolphin, Konsole..."
+beam_size = 5
+persist_transcripts = false # false = transcripts stay in memory ONLY
+transcript_retention_hours = 24
+
+[intent]
+fastpath_enabled = true     # deterministic no-model intents (keep on!)
+dictation_apps = ["kate", "kwrite", "obsidian", "notes", "xpad"]
+[intent.app_aliases]
+chrome = "google-chrome"
+edge = "microsoft-edge"
+notes = "kate"
+editor = "kate"
+files = "dolphin"
+terminal = "org.kde.konsole"
+
+[decide]
+# Any OpenAI-compatible endpoint: Ollama (default, fully local), llama.cpp
+# server, LM Studio, vLLM, OpenRouter, OpenAI... or "jev" for TypeSafe AI's
+# System One model (verify its API contract first - see docs/VERIFICATION.md).
+provider = "openai-compat"
+base_url = "http://127.0.0.1:11434/v1"
+model = "qwen2.5:7b-instruct"
+api_key_env = "LAYA_API_KEY"   # NAME of the env var holding the key
+temperature = 0.0
+timeout_s = 45.0
+max_context_elements = 70
+max_context_chars = 7000
+max_steps = 16              # hard bound: actions per task, no runaway loops
+step_retries = 1
+confirm_timeout_s = 60.0
+
+[observe]
+use_atspi = true            # accessibility first - keep on
+use_kwin = true
+use_ocr = false             # OCR fallback (costs CPU; enable if needed)
+use_vision = false          # multimodal screenshot analysis (privacy-sensitive)
+max_elements = 350
+element_max_depth = 14
+stale_after_ms = 1500
+
+[act]
+input_backend = "auto"      # auto | atspi | ydotool | wtype | xdotool
+typing_delay_ms = 8
+browser = "auto"            # auto | chromium | chrome | brave | edge | firefox
+browser_mode = "cdp"        # cdp = attach to YOUR browser | launch = own instance
+cdp_port = 9222
+action_timeout_s = 12.0
+
+[policy]
+confirm_high = true         # confirmation before high-impact actions (keep on!)
+allow_shell_diagnostics = true
+trash_not_delete = true     # deletions are always trash, never unlink
+max_bulk_file_ops = 25
+require_password_confirm = true
+protected_paths = ["~/.ssh", "~/.gnupg", "~/.config/systemd", "~/.config/kwin"]
+
+[files]
+search_roots = ["~/Downloads", "~/Documents", "~/Desktop", "~/Projects"]
+duplicate_min_bytes = 1048576
+
+[service]
+single_instance = true
+control_socket = ""         # empty = $XDG_RUNTIME_DIR/laya/control.sock (0600)
+health_file = ""            # empty = ~/.local/state/laya/health.json
+hotkey_listener = true
+
+[privacy]
+upload_screenshots = false  # never send screenshots to a provider unless opted in
+log_retention_days = 14
+max_transcript_chars_logged = 200

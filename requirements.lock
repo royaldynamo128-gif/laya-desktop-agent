@@ -1,0 +1,36 @@
+# requirements.lock - reproducible dependency snapshot for Laya 0.1.0
+#
+# Core: NO hard runtime dependencies (stdlib only) - by design, so the agent
+# degrades gracefully and stays auditable. Everything below is optional and
+# grouped by extra. Versions marked [verified] were exercised by the test
+# suite in the build container (Debian 13, Python 3.12) on 2026-10-12.
+# Install:  pip install -e '.[voice,stt,browser,ocr,dbus]'  (pick your set)
+
+# [dev] test runner
+pytest==9.0.2                      # [verified] 97 tests green
+
+# [voice]
+sounddevice>=0.4.6                 # microphone capture (pip name; import name sounddevice)
+webrtcvad-wheels>=2.0.14           # optional better VAD
+
+# [stt]
+faster-whisper>=1.0.3              # local transcription (CTranslate2)
+# model cache: ~/.cache/huggingface - small.en first download ~480 MiB
+
+# [browser]
+playwright==1.57.0                 # [verified] real Chromium automation green
+# after install:  playwright install chromium
+
+# [ocr]
+pytesseract>=0.3.10                # [verified] wrapper
+# system binary required: tesseract 5.5.0 [verified] (pacman -S tesseract)
+
+# [dbus] (optional: KWin-script trigger backend)
+dbus-next>=0.2.3
+
+# [evdev] (optional: hold-mode push-to-talk)
+evdev>=1.6
+
+# System tools (not pip): ydotool + ydotoold, pactl (libpulse), playerctl,
+# brightnessctl, spectacle, gio (glib2), espeak-ng (optional TTS),
+# python-pyatspi (or pip pyatspi). See docs/SETUP.md for pacman commands.

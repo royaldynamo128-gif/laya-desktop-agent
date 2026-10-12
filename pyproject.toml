@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "laya"
+version = "0.1.0"
+description = "Laya AI - voice-controlled computer-use agent for Arch Linux / KDE Plasma / Wayland"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Laya Project" }]
+keywords = ["voice-agent", "computer-use", "accessibility", "wayland", "kde", "linux"]
+# Core is stdlib-only by design: the agent must degrade gracefully, never
+# crash on a missing optional integration, and stay auditable.
+dependencies = []
+
+[project.optional-dependencies]
+voice = ["sounddevice>=0.4.6"]
+webrtc-vad = ["webrtcvad-wheels>=2.0.14"]
+evdev = ["evdev>=1.6"]
+stt = ["faster-whisper>=1.0.3"]
+browser = ["playwright>=1.40"]
+ocr = ["pytesseract>=0.3.10"]
+dbus = ["dbus-next>=0.2.3"]
+tts = []  # uses the espeak-ng system binary; no python package needed
+all = [
+  "sounddevice>=0.4.6",
+  "webrtcvad-wheels>=2.0.14",
+  "evdev>=1.6",
+  "faster-whisper>=1.0.3",
+  "playwright>=1.40",
+  "pytesseract>=0.3.10",
+  "dbus-next>=0.2.3",
+]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+laya = "laya.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = '-m "not on_device"'
+markers = [
+  "on_device: requires the real Arch/KDE/Wayland laptop (run with: pytest -m on_device)",
+  "needs_playwright: requires playwright package + an installed browser",
+  "needs_ocr: requires the tesseract binary",
+  "needs_audio: requires a microphone",
+  "needs_session: requires a graphical/DBus session",
+]
