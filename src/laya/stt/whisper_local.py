@@ -14,6 +14,7 @@ no audio); it is exercised on-device by `pytest -m on_device`.
 
 from __future__ import annotations
 
+import io
 import time
 
 from ..log import get_logger
@@ -48,34 +49,73 @@ class FasterWhisperTranscriber(Transcriber):
                 device = "cpu"
         if compute == "auto":
             compute = "float16" if device == "cuda" else "int8"
-        log.info("loading whisper model %s on %s (%s) - first load may download it",
-                 self.cfg.stt.model, device, compute)
-        self._model = WhisperModel(self.cfg.stt.model, device=device, compute_type=compute)
-        self._device = device
-        self._compute_type = compute
+        try:
+            log.info("loading whisper model %s on %s (%s)", self.cfg.stt.model, device, compute)
+            self._model = WhisperModel(self.cfg.stt.model, device=device, compute_type=compute)
+            self._device = device
+            self._compute_type = compute
+        except Exception as exc:
+            if device != "cpu":
+                log.warning("failed loading whisper on %s (%s): %s; falling back to cpu int8", device, compute, exc)
+                device = "cpu"
+                compute = "int8"
+                self._model = WhisperModel(self.cfg.stt.model, device=device, compute_type=compute)
+                self._device = device
+                self._compute_type = compute
+            else:
+                raise
         return self._model
 
     def warm_up(self) -> None:
         # A 0.3s silent buffer forces model load + first inference path.
         try:
             self._load()
-            self._model.transcribe(pcm_to_wav_bytes(b"\x00" * 9600, self.cfg.audio.sample_rate))
+            buf = io.BytesIO(pcm_to_wav_bytes(b"\x00" * 9600, self.cfg.audio.sample_rate))
+            list(self._model.transcribe(buf)[0])
         except Exception as exc:
-            log.warning("warm-up failed: %s", exc)
+            if "libcublas" in str(exc) or "cuda" in str(exc).lower():
+                log.info("CUDA inference failed (%s), switching whisper to CPU int8", exc)
+                from faster_whisper import WhisperModel
+                self._model = WhisperModel(self.cfg.stt.model, device="cpu", compute_type="int8")
+                self._device = "cpu"
+                self._compute_type = "int8"
+                buf = io.BytesIO(pcm_to_wav_bytes(b"\x00" * 9600, self.cfg.audio.sample_rate))
+                list(self._model.transcribe(buf)[0])
+            else:
+                log.warning("warm-up failed: %s", exc)
 
     # ------------------------------------------------------------- transcribe
     def transcribe(self, pcm: bytes, sample_rate: int, language: str = "en") -> Transcript:
         started = time.monotonic()
         model = self._load()
-        wav = pcm_to_wav_bytes(pcm, sample_rate, self.cfg.audio.channels)
-        segments, info = model.transcribe(
-            wav,
-            language=None if language == "auto" else language,
-            beam_size=self.cfg.stt.beam_size,
-            vad_filter=True,
-            initial_prompt=self.cfg.stt.initial_prompt or None,
-        )
-        text = " ".join(segment.text.strip() for segment in segments).strip()
+        wav = io.BytesIO(pcm_to_wav_bytes(pcm, sample_rate, self.cfg.audio.channels))
+        try:
+            segments, info = model.transcribe(
+                wav,
+                language=None if language == "auto" else language,
+                beam_size=self.cfg.stt.beam_size,
+                vad_filter=True,
+                initial_prompt=self.cfg.stt.initial_prompt or None,
+            )
+            text = " ".join(segment.text.strip() for segment in segments).strip()
+        except RuntimeError as exc:
+            if "libcublas" in str(exc) or "cuda" in str(exc).lower():
+                log.info("CUDA transcribe failed (%s), retrying with CPU int8", exc)
+                from faster_whisper import WhisperModel
+                self._model = WhisperModel(self.cfg.stt.model, device="cpu", compute_type="int8")
+                self._device = "cpu"
+                self._compute_type = "int8"
+                wav = io.BytesIO(pcm_to_wav_bytes(pcm, sample_rate, self.cfg.audio.channels))
+                segments, info = self._model.transcribe(
+                    wav,
+                    language=None if language == "auto" else language,
+                    beam_size=self.cfg.stt.beam_size,
+                    vad_filter=True,
+                    initial_prompt=self.cfg.stt.initial_prompt or None,
+                )
+                text = " ".join(segment.text.strip() for segment in segments).strip()
+            else:
+                raise
         return Transcript(
             text=text,
             language=getattr(info, "language", language),
